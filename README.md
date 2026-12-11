@@ -1,26 +1,69 @@
-----------Internship and Skill Management System----------
-The Internship and Skill Management System is a software project designed to help students manage their skills and internship opportunities. It allows students to track their skills, explore internships, and organize their career development in one place.
+# Internship & Skill Management System
 
-Group Members:
-Meher Asif
-Kashaf Bukhari
-Sabila
+A web-based platform that helps university students manage their skills, explore internship opportunities, and track internship applications.
 
-Project Status:
-The project is currently in the requirements phase. Requirements are being identified and documented before development begins.
+## Team Members
 
-Repository Structure:
-Internship-and-Skill-Management-System/
-├── docs/       # Requirements document
-├── src/        # Source code
-├── tasks/      # Product backlog
-└── README.md   # Project overview
+- Sabila
+- Meher Asif
+- Kashaf Bukhari
 
-Project Objectives:
-Help students manage and track their skills.
-Organize internship opportunities.
-Support students in planning their career development.
-Maintain project requirements and tasks systematically.
+## Technology Stack
 
-Version:
-v0.1.0 — Initial requirements phase.
+### Frontend
+- React
+- JavaScript
+- Vite
+- Tailwind CSS
+- Axios
+
+### Backend
+- Python
+- FastAPI
+- SQLAlchemy
+- Pydantic
+
+### Database
+- MySQL
+
+### Web Scraping
+- Requests
+- BeautifulSoup
+
+### Authentication
+- JWT
+- bcrypt
+
+## Main Features
+
+- Student registration and login
+- Student skill management
+- On-demand internship search through web scraping
+- Internship application tracking
+- Student dashboard
+- Student-specific internship results
+
+Admin Dashboard and Skill Gap Analysis are planned team tasks.
+
+## Project Structure
+
+```text
+internship-skill-management-system/
+├── docs/
+│   └── requirements-document.pdf
+├── src/
+│   ├── backend/
+│   │   ├── app/
+│   │   ├── database/
+│   │   ├── tests/
+│   │   └── requirements.txt
+│   ├── frontend/
+│   │   ├── src/
+│   │   ├── package.json
+│   │   └── package-lock.json
+│   └── SETUP_AND_RUN.md
+├── tasks/
+│   ├── backlog.md
+│   └── TEAM_TASKS.md
+├── .gitignore
+└── README.md
