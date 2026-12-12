@@ -81,3 +81,45 @@ export const applicationsApi = {
     return data;
   },
 };
+
+export const adminApi = {
+  overview: async () => {
+    const { data } = await apiClient.get("/api/admin/overview");
+    return data;
+  },
+  listUsers: async (params) => {
+    const { data } = await apiClient.get("/api/admin/users", { params });
+    return data;
+  },
+  setUserActive: async (userId, isActive) => {
+    const { data } = await apiClient.patch(`/api/admin/users/${userId}/status`, {
+      is_active: isActive,
+    });
+    return data;
+  },
+  deleteUser: async (userId) => {
+    const { data } = await apiClient.delete(`/api/admin/users/${userId}`);
+    return data;
+  },
+  listInternships: async (params) => {
+    const { data } = await apiClient.get("/api/admin/internships", { params });
+    return data;
+  },
+  setInternshipActive: async (internshipId, isActive) => {
+    const { data } = await apiClient.patch(
+      `/api/admin/internships/${internshipId}/status`,
+      { is_active: isActive }
+    );
+    return data;
+  },
+  deleteInternship: async (internshipId) => {
+    const { data } = await apiClient.delete(
+      `/api/admin/internships/${internshipId}`
+    );
+    return data;
+  },
+  listApplications: async (params) => {
+    const { data } = await apiClient.get("/api/admin/applications", { params });
+    return data;
+  },
+};

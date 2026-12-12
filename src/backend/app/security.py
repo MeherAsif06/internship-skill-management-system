@@ -92,3 +92,15 @@ def get_current_student(
             headers={"WWW-Authenticate": "Bearer"},
         )
     return student
+
+
+def get_current_admin(
+    current_student: Student = Depends(get_current_student),
+) -> Student:
+    """Allow only authenticated accounts with the admin role."""
+    if current_student.role != "admin":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Administrator access is required for this action.",
+        )
+    return current_student

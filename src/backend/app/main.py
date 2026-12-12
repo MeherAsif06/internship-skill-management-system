@@ -7,7 +7,15 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import get_settings
 from app.database import SessionLocal, check_database_connection, init_db
-from app.routers import applications, auth, dashboard, internships, skills, students
+from app.routers import (
+    admin,
+    applications,
+    auth,
+    dashboard,
+    internships,
+    skills,
+    students,
+)
 from app.seed import seed_sample_data
 
 
@@ -31,7 +39,7 @@ def create_app() -> FastAPI:
         version="0.2.0",
         description=(
             "Backend REST API for Skill Management, Internship Application Tracking, "
-            "Modular Web Scraping, and Student Dashboard."
+            "Modular Web Scraping, Student Dashboard, and Admin Dashboard."
         ),
         lifespan=lifespan,
     )
@@ -59,6 +67,7 @@ def create_app() -> FastAPI:
     application.include_router(internships.router)
     application.include_router(applications.router)
     application.include_router(dashboard.router)
+    application.include_router(admin.router)
 
     return application
 

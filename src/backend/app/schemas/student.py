@@ -15,3 +15,4 @@ class StudentSummary(BaseModel):
     major: str | None = None
     graduation_year: int | None = None
     is_active: bool
+    role: str = "student"

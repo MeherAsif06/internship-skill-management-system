@@ -42,8 +42,9 @@ A web-based platform that helps university students manage their skills, explore
 - Internship application tracking
 - Student dashboard
 - Student-specific internship results
+- Admin dashboard (platform statistics, user management, internship management, application monitoring)
 
-Admin Dashboard and Skill Gap Analysis are planned team tasks.
+Skill Gap Analysis is a planned team task.
 
 ## Project Structure
 
