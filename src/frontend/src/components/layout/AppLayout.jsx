@@ -8,6 +8,7 @@ import {
   LogOut,
   Menu,
   Search,
+  Target,
   User,
   X,
 } from "lucide-react";
@@ -16,10 +17,12 @@ const NAV_ITEMS = [
   { to: "/", label: "Dashboard", icon: LayoutDashboard, end: true },
   { to: "/skills", label: "Skill Management", icon: Award },
   { to: "/internships", label: "Find Internships", icon: Search },
+  { to: "/skill-gap", label: "Skill Gap Analysis", icon: Target },
   { to: "/applications", label: "My Applications", icon: Briefcase },
 ];
 
 const ROUTE_TITLES = {
+  "/skill-gap": "Skill Gap Analysis",
   "/": "Student Dashboard",
   "/skills": "Skill Management",
   "/internships": "Find Internships",

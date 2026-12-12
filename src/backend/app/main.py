@@ -7,7 +7,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import get_settings
 from app.database import SessionLocal, check_database_connection, init_db
-from app.routers import applications, auth, dashboard, internships, skills, students
+from app.routers import applications, auth, dashboard, internships, skill_gap, skills, students
 from app.seed import seed_sample_data
 
 
@@ -56,6 +56,7 @@ def create_app() -> FastAPI:
     application.include_router(auth.router)
     application.include_router(students.router)
     application.include_router(skills.router)
+    application.include_router(skill_gap.router)
     application.include_router(internships.router)
     application.include_router(applications.router)
     application.include_router(dashboard.router)

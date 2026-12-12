@@ -16,6 +16,8 @@ import AuthPage from "./pages/AuthPage";
 import DashboardPage from "./pages/DashboardPage";
 import FindInternshipsPage from "./pages/FindInternshipsPage";
 import SkillsPage from "./pages/SkillsPage";
+import SkillGapPage from "./pages/SkillGapPage";
+import SkillGapSelectionPage from "./pages/SkillGapSelectionPage";
 
 export default function App() {
   const [student, setStudent] = useState(() => getStoredStudent());
@@ -90,6 +92,8 @@ export default function App() {
           <Route path="/skills" element={<SkillsPage />} />
           <Route path="/internships" element={<FindInternshipsPage />} />
           <Route path="/applications" element={<ApplicationsPage />} />
+          <Route path="/skill-gap" element={<SkillGapSelectionPage />} />
+          <Route path="/skill-gap/:internshipId" element={<SkillGapPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </AppLayout>

@@ -81,3 +81,11 @@ export const applicationsApi = {
     return data;
   },
 };
+export const skillGapApi = {
+  analyze: async (internshipId) => {
+    const { data } = await apiClient.get(
+      `/api/skill-gap/${internshipId}`
+    );
+    return data;
+  },
+};
