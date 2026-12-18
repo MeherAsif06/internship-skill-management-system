@@ -1,3 +1,4 @@
+
 import { useCallback, useEffect, useState } from "react";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 
@@ -16,10 +17,16 @@ import AuthPage from "./pages/AuthPage";
 import DashboardPage from "./pages/DashboardPage";
 import FindInternshipsPage from "./pages/FindInternshipsPage";
 import SkillsPage from "./pages/SkillsPage";
+
+// Admin Dashboard pages
 import AdminApplicationsPage from "./pages/admin/AdminApplicationsPage";
 import AdminInternshipsPage from "./pages/admin/AdminInternshipsPage";
 import AdminOverviewPage from "./pages/admin/AdminOverviewPage";
 import AdminUsersPage from "./pages/admin/AdminUsersPage";
+
+// Skill Gap Analysis pages
+import SkillGapPage from "./pages/SkillGapPage";
+import SkillGapSelectionPage from "./pages/SkillGapSelectionPage";
 
 export default function App() {
   const [student, setStudent] = useState(() => getStoredStudent());
@@ -110,6 +117,8 @@ export default function App() {
           <Route path="/skills" element={<SkillsPage />} />
           <Route path="/internships" element={<FindInternshipsPage />} />
           <Route path="/applications" element={<ApplicationsPage />} />
+          <Route path="/skill-gap" element={<SkillGapSelectionPage />} />
+          <Route path="/skill-gap/:internshipId" element={<SkillGapPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </AppLayout>

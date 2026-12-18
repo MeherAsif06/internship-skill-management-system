@@ -1,3 +1,4 @@
+
 """FastAPI application entry point for Internship & Skill Management System."""
 
 from contextlib import asynccontextmanager
@@ -13,6 +14,7 @@ from app.routers import (
     auth,
     dashboard,
     internships,
+    skill_gap,
     skills,
     students,
 )
@@ -58,12 +60,17 @@ def create_app() -> FastAPI:
         return {
             "status": "ok" if db_ok else "degraded",
             "database_connected": db_ok,
-            "database_message": db_message if db_ok else "Database unavailable. Check .env credentials and MySQL setup.",
+            "database_message": (
+                db_message
+                if db_ok
+                else "Database unavailable. Check .env credentials and MySQL setup."
+            ),
         }
 
     application.include_router(auth.router)
     application.include_router(students.router)
     application.include_router(skills.router)
+    application.include_router(skill_gap.router)
     application.include_router(internships.router)
     application.include_router(applications.router)
     application.include_router(dashboard.router)

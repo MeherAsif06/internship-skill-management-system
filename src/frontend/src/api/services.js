@@ -1,3 +1,4 @@
+
 import { apiClient } from "./client";
 
 export const authApi = {
@@ -120,6 +121,13 @@ export const adminApi = {
   },
   listApplications: async (params) => {
     const { data } = await apiClient.get("/api/admin/applications", { params });
+    return data;
+  },
+};
+
+export const skillGapApi = {
+  analyze: async (internshipId) => {
+    const { data } = await apiClient.get(`/api/skill-gap/${internshipId}`);
     return data;
   },
 };

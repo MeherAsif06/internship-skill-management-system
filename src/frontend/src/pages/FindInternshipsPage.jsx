@@ -1,4 +1,6 @@
+
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import {
   Building2,
   Check,
@@ -9,6 +11,7 @@ import {
   MapPin,
   Search,
   Send,
+  Target,
   X,
 } from "lucide-react";
 
@@ -22,6 +25,8 @@ function todayDateInput() {
 }
 
 export default function FindInternshipsPage() {
+  const navigate = useNavigate();
+
   const [categoryGroups, setCategoryGroups] = useState([]);
   const [availableCities, setAvailableCities] = useState([
     "Peshawar",
@@ -62,11 +67,13 @@ export default function FindInternshipsPage() {
   const loadOptionsAndApps = useCallback(async () => {
     setLoadingOptions(true);
     setError("");
+
     try {
       const [optionsData, appList] = await Promise.all([
         internshipsApi.getSearchOptions(),
         applicationsApi.list(),
       ]);
+
       setCategoryGroups(optionsData.categories || []);
       setAvailableCities(optionsData.cities || ["Peshawar", "Islamabad", "Lahore"]);
       setApplications(appList || []);
@@ -85,9 +92,11 @@ export default function FindInternshipsPage() {
 
   const appliedByInternshipId = useMemo(() => {
     const map = new Map();
+
     for (const app of applications) {
       map.set(app.internship_id, app);
     }
+
     return map;
   }, [applications]);
 
@@ -98,7 +107,9 @@ export default function FindInternshipsPage() {
 
   const filteredCategoryGroups = useMemo(() => {
     const q = subcategoryQuery.trim().toLowerCase();
+
     if (!q) return activeCategoryGroups;
+
     return activeCategoryGroups
       .map((group) => ({
         name: group.name,
@@ -119,7 +130,7 @@ export default function FindInternshipsPage() {
 
     if (selectedCategories.includes(categoryName)) {
       setSelectedCategories((prev) => prev.filter((c) => c !== categoryName));
-      // Keep subcategories strictly aligned with selected main categories
+
       setSelectedSubcategories((prev) =>
         prev.filter((sub) => !groupSubs.has(sub))
       );
@@ -144,6 +155,7 @@ export default function FindInternshipsPage() {
 
   const handleClearVisibleSubcategories = () => {
     const visibleSet = new Set(visibleSubcategories);
+
     setSelectedSubcategories((prev) =>
       prev.filter((sub) => !visibleSet.has(sub))
     );
@@ -166,10 +178,12 @@ export default function FindInternshipsPage() {
       setError("Please select at least one main internship category.");
       return;
     }
+
     if (selectedSubcategories.length === 0) {
       setError("Please select at least one internship subcategory.");
       return;
     }
+
     if (selectedCities.length === 0) {
       setError(
         "Please select at least one city (Peshawar, Islamabad, or Lahore)."
@@ -178,6 +192,7 @@ export default function FindInternshipsPage() {
     }
 
     setSearching(true);
+
     try {
       const data = await internshipsApi.search({
         categories: selectedCategories,
@@ -185,6 +200,7 @@ export default function FindInternshipsPage() {
         cities: selectedCities,
         limit_per_source: 15,
       });
+
       setResults(data.internships || []);
       setWarnings(data.warnings || []);
       setOutcomeStatus(data.outcome_status || "");
@@ -209,16 +225,21 @@ export default function FindInternshipsPage() {
 
   const handleSubmitApply = async (e) => {
     e.preventDefault();
+
     if (!applyingInternship) return;
+
     setSubmittingApply(true);
     setApplyError("");
+
     try {
       const isoDate = appliedDate ? `${appliedDate}T12:00:00Z` : undefined;
+
       const created = await applicationsApi.apply({
         internship_id: applyingInternship.id,
         applied_at: isoDate,
         notes: notes.trim() || null,
       });
+
       setApplications((prev) => [created, ...prev]);
       setApplyingInternship(null);
     } catch (err) {
@@ -238,8 +259,10 @@ export default function FindInternshipsPage() {
         <h1 className="text-2xl font-bold tracking-tight text-charcoal">
           Find Internships
         </h1>
+
         <p className="mt-1 text-sm text-muted">
-          Select career categories, specific subcategories, and cities to search genuine internship openings on demand.
+          Select career categories, specific subcategories, and cities to
+          search genuine internship openings on demand.
         </p>
       </header>
 
@@ -256,6 +279,7 @@ export default function FindInternshipsPage() {
             <label className="block text-xs font-semibold tracking-wider text-charcoal uppercase">
               1. Select Main Categories ({selectedCategories.length} selected)
             </label>
+
             {selectedCategories.length > 0 && (
               <button
                 type="button"
@@ -270,9 +294,11 @@ export default function FindInternshipsPage() {
               </button>
             )}
           </div>
+
           <div className="mt-2.5 flex flex-wrap gap-2">
             {categoryGroups.map((group) => {
               const selected = selectedCategories.includes(group.name);
+
               return (
                 <button
                   key={group.name}
@@ -313,6 +339,7 @@ export default function FindInternshipsPage() {
                 >
                   Select All
                 </button>
+
                 <button
                   type="button"
                   disabled={searching || selectedSubcategories.length === 0}
@@ -327,12 +354,14 @@ export default function FindInternshipsPage() {
 
           {activeCategoryGroups.length === 0 ? (
             <div className="mt-3 rounded-xl border border-dashed border-line bg-surface px-4 py-5 text-center text-sm text-muted">
-              Select one or more main categories above to view and search their subcategories.
+              Select one or more main categories above to view and search their
+              subcategories.
             </div>
           ) : (
             <div className="mt-3 space-y-4">
               <div className="relative">
                 <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-muted" />
+
                 <input
                   id="subcategory-search"
                   type="text"
@@ -341,6 +370,7 @@ export default function FindInternshipsPage() {
                   placeholder="Search subcategories (e.g., Frontend, Machine Learning, HR, Electrical)..."
                   className="theme-input w-full py-2 pr-9 pl-10 text-sm"
                 />
+
                 {subcategoryQuery && (
                   <button
                     type="button"
@@ -365,9 +395,11 @@ export default function FindInternshipsPage() {
                         <Layers className="h-3.5 w-3.5 text-brand" />
                         <span>{group.name}</span>
                       </p>
+
                       <div className="flex flex-wrap gap-2">
                         {group.subcategories.map((sub) => {
                           const selected = selectedSubcategories.includes(sub);
+
                           return (
                             <button
                               key={sub}
@@ -399,9 +431,11 @@ export default function FindInternshipsPage() {
           <label className="block text-xs font-semibold tracking-wider text-charcoal uppercase">
             3. Select Cities
           </label>
+
           <div className="mt-2.5 flex flex-wrap gap-2.5">
             {availableCities.map((city) => {
               const selected = selectedCities.includes(city);
+
               return (
                 <button
                   key={city}
@@ -429,6 +463,7 @@ export default function FindInternshipsPage() {
               <span className="mr-1 text-xs font-semibold text-charcoal">
                 Selected Subcategories:
               </span>
+
               {selectedSubcategories.map((sub) => (
                 <button
                   key={sub}
@@ -459,6 +494,7 @@ export default function FindInternshipsPage() {
                 {selectedCities.join(", ") || "none"}
               </span>
             </p>
+
             <button
               type="submit"
               disabled={searching}
@@ -481,11 +517,15 @@ export default function FindInternshipsPage() {
       </form>
 
       {hasSearched && !searching && outcomeStatus === "source_inaccessible" && (
-        <ErrorAlert message={outcomeMessage || "Internship sources could not be accessed."} />
+        <ErrorAlert
+          message={outcomeMessage || "Internship sources could not be accessed."}
+        />
       )}
 
       {hasSearched && !searching && outcomeStatus === "search_failed" && (
-        <ErrorAlert message={outcomeMessage || "Search failed due to source errors."} />
+        <ErrorAlert
+          message={outcomeMessage || "Search failed due to source errors."}
+        />
       )}
 
       {hasSearched &&
@@ -501,7 +541,8 @@ export default function FindInternshipsPage() {
         warnings.length > 0 &&
         outcomeStatus === "no_matches" && (
           <div className="rounded-xl border border-[#E2C485] bg-[#FBF4E4] px-4 py-3 text-xs font-medium text-[#6B4605]">
-            Accessible sources returned no matching internships. Note: {warnings.join(" | ")}
+            Accessible sources returned no matching internships. Note:{" "}
+            {warnings.join(" | ")}
           </div>
         )}
 
@@ -539,6 +580,7 @@ export default function FindInternshipsPage() {
             <h2 className="text-base font-semibold text-charcoal">
               Matching Internships ({results.length})
             </h2>
+
             {sourceStatuses.length > 0 && (
               <p className="text-xs font-medium text-muted">
                 Sources checked:{" "}
@@ -553,6 +595,7 @@ export default function FindInternshipsPage() {
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
             {results.map((internship) => {
               const existingApp = appliedByInternshipId.get(internship.id);
+
               const matchedTags = internship.required_skills
                 ? internship.required_skills
                     .split(",")
@@ -571,17 +614,20 @@ export default function FindInternshipsPage() {
                         <h3 className="text-base font-semibold text-charcoal">
                           {internship.title}
                         </h3>
+
                         <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted">
                           <span className="inline-flex items-center gap-1 font-semibold text-ink">
                             <Building2 className="h-3.5 w-3.5 text-brand" />
                             {internship.company}
                           </span>
+
                           <span className="inline-flex items-center gap-1 font-medium text-muted">
                             <MapPin className="h-3.5 w-3.5 text-brand" />
                             {internship.location}
                           </span>
                         </div>
                       </div>
+
                       <span className="shrink-0 rounded-full bg-lavender px-2.5 py-0.5 text-[11px] font-semibold text-charcoal">
                         {internship.source_name}
                       </span>
@@ -619,6 +665,7 @@ export default function FindInternshipsPage() {
                     )}
                   </div>
 
+                  {/* Internship Card Actions */}
                   <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
                     <a
                       href={internship.application_url}
@@ -630,24 +677,39 @@ export default function FindInternshipsPage() {
                       Original Posting
                     </a>
 
-                    {existingApp ? (
-                      <div className="inline-flex items-center gap-2">
-                        <CheckCircle2 className="h-4 w-4 text-[#2B7A4B]" />
-                        <span className="text-xs font-semibold text-charcoal">
-                          Applied
-                        </span>
-                        <StatusBadge status={existingApp.status} />
-                      </div>
-                    ) : (
+                    <div className="flex flex-wrap items-center gap-2">
+                      {/* Skill Gap Analysis Button */}
                       <button
                         type="button"
-                        onClick={() => openApplyModal(internship)}
-                        className="btn-theme-primary inline-flex items-center gap-1.5 px-3.5 py-2 text-xs shadow-xs"
+                        onClick={() =>
+                          navigate(`/skill-gap/${internship.id}`)
+                        }
+                        className="inline-flex items-center gap-1.5 rounded-xl border border-brand px-3.5 py-2 text-xs font-semibold text-brand transition hover:bg-lavender"
                       >
-                        <Send className="h-3.5 w-3.5" />
-                        Track / Apply
+                        <Target className="h-3.5 w-3.5" />
+                        Analyze Skill Gap
                       </button>
-                    )}
+
+                      {/* Existing Application Status / Track Button */}
+                      {existingApp ? (
+                        <div className="inline-flex items-center gap-2">
+                          <CheckCircle2 className="h-4 w-4 text-[#2B7A4B]" />
+                          <span className="text-xs font-semibold text-charcoal">
+                            Applied
+                          </span>
+                          <StatusBadge status={existingApp.status} />
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => openApplyModal(internship)}
+                          className="btn-theme-primary inline-flex items-center gap-1.5 px-3.5 py-2 text-xs shadow-xs"
+                        >
+                          <Send className="h-3.5 w-3.5" />
+                          Track / Apply
+                        </button>
+                      )}
+                    </div>
                   </div>
                 </article>
               );
@@ -663,6 +725,7 @@ export default function FindInternshipsPage() {
             <h3 className="text-lg font-semibold text-charcoal">
               Apply &amp; Track Internship
             </h3>
+
             <p className="mt-1 text-sm text-muted">
               <span className="font-semibold text-ink">
                 {applyingInternship.title}
@@ -684,6 +747,7 @@ export default function FindInternshipsPage() {
                 >
                   Application Date
                 </label>
+
                 <input
                   id="find-applied-date"
                   type="date"
@@ -701,6 +765,7 @@ export default function FindInternshipsPage() {
                 >
                   Notes (Optional)
                 </label>
+
                 <textarea
                   id="find-application-notes"
                   rows={3}
@@ -721,6 +786,7 @@ export default function FindInternshipsPage() {
                 >
                   Cancel
                 </button>
+
                 <button
                   type="submit"
                   disabled={submittingApply}

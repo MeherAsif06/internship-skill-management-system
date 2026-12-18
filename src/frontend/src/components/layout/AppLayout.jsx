@@ -11,6 +11,7 @@ import {
   Menu,
   Search,
   ShieldCheck,
+  Target,
   User,
   Users,
   X,
@@ -20,6 +21,7 @@ const NAV_ITEMS = [
   { to: "/", label: "Dashboard", icon: LayoutDashboard, end: true },
   { to: "/skills", label: "Skill Management", icon: Award },
   { to: "/internships", label: "Find Internships", icon: Search },
+  { to: "/skill-gap", label: "Skill Gap Analysis", icon: Target },
   { to: "/applications", label: "My Applications", icon: Briefcase },
 ];
 
@@ -35,6 +37,7 @@ const ROUTE_TITLES = {
   "/admin/users": "User Management",
   "/admin/internships": "Internship Management",
   "/admin/applications": "Application Monitoring",
+  "/skill-gap": "Skill Gap Analysis",
   "/": "Student Dashboard",
   "/skills": "Skill Management",
   "/internships": "Find Internships",
