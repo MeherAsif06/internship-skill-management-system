@@ -3,12 +3,16 @@ import { NavLink, useLocation } from "react-router-dom";
 import {
   Award,
   Briefcase,
+  Building2,
+  ClipboardList,
   GraduationCap,
   LayoutDashboard,
   LogOut,
   Menu,
   Search,
+  ShieldCheck,
   User,
+  Users,
   X,
 } from "lucide-react";
 
@@ -19,7 +23,18 @@ const NAV_ITEMS = [
   { to: "/applications", label: "My Applications", icon: Briefcase },
 ];
 
+const ADMIN_NAV_ITEMS = [
+  { to: "/admin", label: "Overview", icon: ShieldCheck, end: true },
+  { to: "/admin/users", label: "Users", icon: Users },
+  { to: "/admin/internships", label: "Internships", icon: Building2 },
+  { to: "/admin/applications", label: "Applications", icon: ClipboardList },
+];
+
 const ROUTE_TITLES = {
+  "/admin": "Admin Dashboard",
+  "/admin/users": "User Management",
+  "/admin/internships": "Internship Management",
+  "/admin/applications": "Application Monitoring",
   "/": "Student Dashboard",
   "/skills": "Skill Management",
   "/internships": "Find Internships",
@@ -30,6 +45,8 @@ export default function AppLayout({ student, onLogout, children }) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const location = useLocation();
   const pageTitle = ROUTE_TITLES[location.pathname] || "SkillBridge";
+  const isAdmin = student.role === "admin";
+  const navItems = isAdmin ? ADMIN_NAV_ITEMS : NAV_ITEMS;
 
   const sidebarContent = (
     <div className="flex h-full flex-col justify-between bg-brand px-4 py-6 text-white">
@@ -48,10 +65,10 @@ export default function AppLayout({ student, onLogout, children }) {
 
         <div className="mt-8">
           <p className="px-3 text-[11px] font-semibold tracking-wider text-lavender uppercase">
-            Student Workspace
+            {isAdmin ? "Admin Workspace" : "Student Workspace"}
           </p>
           <nav className="mt-2.5 space-y-1.5">
-            {NAV_ITEMS.map((item) => {
+            {navItems.map((item) => {
               const Icon = item.icon;
               return (
                 <NavLink

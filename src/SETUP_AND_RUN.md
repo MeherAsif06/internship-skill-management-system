@@ -134,7 +134,31 @@ Open the frontend in your browser:
 
 http://localhost:5173
 
-## 7. Important Notes
+## 7. Create an Admin Account
+
+The admin dashboard is only available to accounts with the admin role. Registering on the website always creates a normal student account, so an admin is created from the command line.
+
+With the MySQL server running, open a CMD window in the backend folder:
+
+```cmd
+cd /d "internship-skill-management-system\src\backend"
+.venv\Scripts\python.exe -m app.create_admin --email admin@example.com --name "Your Name"
+```
+
+You will be asked to type a password (at least 8 characters). The password is hidden while typing and is not saved in any file.
+
+If the email already belongs to a registered student, that account is promoted to admin instead. Add `--reset-password` to also set a new password in that case.
+
+Sign in on the normal login page. Admin accounts open the Admin Dashboard automatically, with these pages:
+
+- **Overview** - student, internship, application and skill statistics
+- **Users** - search students, deactivate or reactivate accounts, delete accounts
+- **Internships** - search stored internships, hide or show listings, delete listings
+- **Applications** - read-only list of all student applications
+
+Admin accounts cannot be deactivated or deleted from the dashboard.
+
+## 8. Important Notes
 
 - Keep both backend and frontend terminal windows open while using the application.
 - The MySQL Server must be running.
@@ -144,6 +168,6 @@ http://localhost:5173
 - Frontend dependencies are managed through `src/frontend/package.json` and `src/frontend/package-lock.json`.
 - If a port is already in use, stop the other process or configure an available port.
 
-## 8. Stopping the Application
+## 9. Stopping the Application
 
 Press `Ctrl + C` in each terminal window to stop the backend and frontend servers.

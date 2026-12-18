@@ -16,6 +16,10 @@ import AuthPage from "./pages/AuthPage";
 import DashboardPage from "./pages/DashboardPage";
 import FindInternshipsPage from "./pages/FindInternshipsPage";
 import SkillsPage from "./pages/SkillsPage";
+import AdminApplicationsPage from "./pages/admin/AdminApplicationsPage";
+import AdminInternshipsPage from "./pages/admin/AdminInternshipsPage";
+import AdminOverviewPage from "./pages/admin/AdminOverviewPage";
+import AdminUsersPage from "./pages/admin/AdminUsersPage";
 
 export default function App() {
   const [student, setStudent] = useState(() => getStoredStudent());
@@ -80,6 +84,22 @@ export default function App() {
 
   if (!student) {
     return <AuthPage onAuthenticated={handleAuthenticated} />;
+  }
+
+  if (student.role === "admin") {
+    return (
+      <BrowserRouter>
+        <AppLayout student={student} onLogout={handleLogout}>
+          <Routes>
+            <Route path="/admin" element={<AdminOverviewPage />} />
+            <Route path="/admin/users" element={<AdminUsersPage />} />
+            <Route path="/admin/internships" element={<AdminInternshipsPage />} />
+            <Route path="/admin/applications" element={<AdminApplicationsPage />} />
+            <Route path="*" element={<Navigate to="/admin" replace />} />
+          </Routes>
+        </AppLayout>
+      </BrowserRouter>
+    );
   }
 
   return (
