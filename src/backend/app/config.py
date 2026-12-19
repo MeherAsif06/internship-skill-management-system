@@ -45,7 +45,12 @@ class Settings(BaseSettings):
     def effective_database_url(self) -> str:
         """Return explicit DATABASE_URL or construct a MySQL+PyMySQL URL."""
         if self.database_url.strip():
-            return self.database_url.strip()
+            raw_url = self.database_url.strip()
+            if raw_url.startswith("mysql://"):
+                return "mysql+pymysql://" + raw_url[len("mysql://"):]
+            if raw_url.startswith("mysql+mysqldb://"):
+                return "mysql+pymysql://" + raw_url[len("mysql+mysqldb://"):]
+            return raw_url
 
         encoded_user = quote_plus(self.db_user)
         encoded_password = quote_plus(self.db_password)
@@ -56,8 +61,12 @@ class Settings(BaseSettings):
 
     @property
     def cors_origin_list(self) -> list[str]:
-        """Parse comma-separated CORS origins."""
-        return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]
+        """Parse comma-separated CORS origins and strip trailing slashes."""
+        return [
+            origin.strip().rstrip("/")
+            for origin in self.cors_origins.split(",")
+            if origin.strip()
+        ]
 
 
 @lru_cache
