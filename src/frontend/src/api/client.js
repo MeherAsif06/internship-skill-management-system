@@ -9,11 +9,11 @@ const TOKEN_STORAGE_KEY = "skillbridge_access_token";
 const STUDENT_STORAGE_KEY = "skillbridge_student";
 
 export function getStoredToken() {
-  return localStorage.getItem(TOKEN_STORAGE_KEY);
+  return sessionStorage.getItem(TOKEN_STORAGE_KEY);
 }
 
 export function getStoredStudent() {
-  const raw = localStorage.getItem(STUDENT_STORAGE_KEY);
+  const raw = sessionStorage.getItem(STUDENT_STORAGE_KEY);
   if (!raw) return null;
   try {
     return JSON.parse(raw);
@@ -23,13 +23,13 @@ export function getStoredStudent() {
 }
 
 export function setStoredAuth(token, student) {
-  localStorage.setItem(TOKEN_STORAGE_KEY, token);
-  localStorage.setItem(STUDENT_STORAGE_KEY, JSON.stringify(student));
+  sessionStorage.setItem(TOKEN_STORAGE_KEY, token);
+  sessionStorage.setItem(STUDENT_STORAGE_KEY, JSON.stringify(student));
 }
 
 export function clearStoredAuth() {
-  localStorage.removeItem(TOKEN_STORAGE_KEY);
-  localStorage.removeItem(STUDENT_STORAGE_KEY);
+  sessionStorage.removeItem(TOKEN_STORAGE_KEY);
+  sessionStorage.removeItem(STUDENT_STORAGE_KEY);
 }
 
 export function hasStoredAdminSession() {
