@@ -57,7 +57,7 @@ def sample_student(db_session: Session) -> Student:
     """Insert and return a sample registered student record."""
     student = Student(
         full_name="Sabila",
-        email="sabila.test@university.edu",
+        email="sabila.test@gmail.com",
         password_hash=hash_password("StrongPass123"),
         university="Test University",
         major="Software Engineering",
@@ -74,7 +74,7 @@ def second_student(db_session: Session) -> Student:
     """Insert and return a second student for data-isolation tests."""
     student = Student(
         full_name="Ayesha Khan",
-        email="ayesha.test@university.edu",
+        email="ayesha.test@gmail.com",
         password_hash=hash_password("AnotherPass123"),
         university="Test University",
         major="Data Science",

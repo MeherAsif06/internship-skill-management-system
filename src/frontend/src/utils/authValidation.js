@@ -2,31 +2,10 @@ export const MIN_PASSWORD_LENGTH = 8;
 export const MAX_PASSWORD_LENGTH = 128;
 export const MAX_BCRYPT_BYTES = 72;
 
-const EMAIL_STRUCTURE_RE = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/;
+export const GMAIL_DOMAIN = "gmail.com";
+export const GMAIL_ONLY_ERROR = "Only valid @gmail.com email addresses are allowed.";
 
-// Keep in sync with src/backend/app/schemas/auth.py.
-export const COMMON_TYPO_DOMAINS = {
-  "gmail.co": "gmail.com",
-  "gmail.con": "gmail.com",
-  "gmail.cm": "gmail.com",
-  "gmail.om": "gmail.com",
-  "gmail.cim": "gmail.com",
-  "gamil.com": "gmail.com",
-  "gmial.com": "gmail.com",
-  "gmal.com": "gmail.com",
-  "gmaill.com": "gmail.com",
-  "yahoo.co": "yahoo.com",
-  "yahoo.con": "yahoo.com",
-  "yaho.com": "yahoo.com",
-  "hotmail.co": "hotmail.com",
-  "hotmail.con": "hotmail.com",
-  "hotmial.com": "hotmail.com",
-  "outlook.co": "outlook.com",
-  "outlook.con": "outlook.com",
-  "outlok.com": "outlook.com",
-  "icloud.co": "icloud.com",
-  "icloud.con": "icloud.com",
-};
+const EMAIL_STRUCTURE_RE = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/;
 
 function getUtf8ByteLength(value) {
   return new TextEncoder().encode(value).length;
@@ -40,19 +19,28 @@ export function normalizeEmail(value) {
   return String(value || "").trim().toLowerCase();
 }
 
-export function validateEmail(rawEmail, { blockCommonTypos = false } = {}) {
+export function validateEmail(rawEmail, { requireGmail = true } = {}) {
   const email = normalizeEmail(rawEmail);
+  const invalidMessage = requireGmail
+    ? GMAIL_ONLY_ERROR
+    : "Please enter a valid email address.";
+
   if (!email) {
     return "Email address is required.";
   }
   if (email.length > 255 || email.includes(" ") || email.includes("..")) {
-    return "Please enter a valid email address.";
+    return invalidMessage;
   }
   if (!EMAIL_STRUCTURE_RE.test(email)) {
-    return "Please enter a valid email address.";
+    return invalidMessage;
   }
 
-  const [localPart, domain] = email.split("@");
+  const parts = email.split("@");
+  if (parts.length !== 2) {
+    return invalidMessage;
+  }
+
+  const [localPart, domain] = parts;
   if (
     !localPart ||
     !domain ||
@@ -63,14 +51,11 @@ export function validateEmail(rawEmail, { blockCommonTypos = false } = {}) {
     domain.startsWith("-") ||
     domain.endsWith("-")
   ) {
-    return "Please enter a valid email address.";
+    return invalidMessage;
   }
 
-  if (blockCommonTypos) {
-    const suggestion = COMMON_TYPO_DOMAINS[domain];
-    if (suggestion) {
-      return `Invalid email domain '${domain}'. Did you mean '${suggestion}'?`;
-    }
+  if (requireGmail && domain !== GMAIL_DOMAIN) {
+    return GMAIL_ONLY_ERROR;
   }
 
   return "";
@@ -131,7 +116,7 @@ export function validateAuthForm({
     }
   }
 
-  const emailError = validateEmail(email, { blockCommonTypos: isRegister });
+  const emailError = validateEmail(email, { requireGmail: isRegister });
   if (emailError) {
     errors.email = emailError;
   }

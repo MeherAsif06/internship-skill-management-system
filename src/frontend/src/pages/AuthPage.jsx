@@ -240,13 +240,26 @@ export default function AuthPage({ onAuthenticated }) {
                   clearFieldError("email");
                 }}
                 aria-invalid={Boolean(fieldErrors.email)}
-                aria-describedby={fieldErrors.email ? "auth-email-error" : undefined}
-                placeholder="student@university.edu"
+                aria-describedby={
+                  fieldErrors.email
+                    ? "auth-email-error"
+                    : mode === "register"
+                    ? "auth-email-hint"
+                    : undefined
+                }
+                placeholder={
+                  mode === "register" ? "student@gmail.com" : "you@gmail.com"
+                }
                 className={`theme-input w-full py-2.5 pr-3.5 pl-10 text-sm ${inputErrorClass(
                   "email"
                 )}`}
               />
             </div>
+            {mode === "register" && !fieldErrors.email && (
+              <p id="auth-email-hint" className="mt-1.5 text-xs text-muted">
+                Only valid @gmail.com email addresses are allowed for student registration.
+              </p>
+            )}
             <FieldError id="auth-email-error" message={fieldErrors.email} />
           </div>
 

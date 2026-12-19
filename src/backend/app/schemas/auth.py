@@ -11,34 +11,12 @@ MIN_PASSWORD_LENGTH = 8
 MAX_PASSWORD_LENGTH = 128
 MAX_BCRYPT_BYTES = 72
 
+GMAIL_DOMAIN = "gmail.com"
+GMAIL_ONLY_ERROR = "Only valid @gmail.com email addresses are allowed."
+
 EMAIL_STRUCTURE_RE = re.compile(
     r"^[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}$"
 )
-
-# Common typos for major public email providers (legitimate country domains
-# like .co.uk or .edu.pk are not in this map and remain allowed).
-COMMON_TYPO_DOMAINS: dict[str, str] = {
-    "gmail.co": "gmail.com",
-    "gmail.con": "gmail.com",
-    "gmail.cm": "gmail.com",
-    "gmail.om": "gmail.com",
-    "gmail.cim": "gmail.com",
-    "gamil.com": "gmail.com",
-    "gmial.com": "gmail.com",
-    "gmal.com": "gmail.com",
-    "gmaill.com": "gmail.com",
-    "yahoo.co": "yahoo.com",
-    "yahoo.con": "yahoo.com",
-    "yaho.com": "yahoo.com",
-    "hotmail.co": "hotmail.com",
-    "hotmail.con": "hotmail.com",
-    "hotmial.com": "hotmail.com",
-    "outlook.co": "outlook.com",
-    "outlook.con": "outlook.com",
-    "outlok.com": "outlook.com",
-    "icloud.co": "icloud.com",
-    "icloud.con": "icloud.com",
-}
 
 
 def _clean_optional_text(value: str | None) -> str | None:
@@ -48,44 +26,52 @@ def _clean_optional_text(value: str | None) -> str | None:
     return cleaned or None
 
 
-def _validate_email_value(value: str, *, block_common_typos: bool) -> str:
+def _validate_email_address(value: str, *, require_gmail: bool) -> str:
     if not isinstance(value, str):
-        raise ValueError("Please enter a valid email address.")
+        raise ValueError(
+            GMAIL_ONLY_ERROR if require_gmail else "Please enter a valid email address."
+        )
 
     cleaned = value.strip().lower()
     if not cleaned:
         raise ValueError("Email address is required.")
 
+    invalid_message = (
+        GMAIL_ONLY_ERROR if require_gmail else "Please enter a valid email address."
+    )
+
     if " " in cleaned or ".." in cleaned:
-        raise ValueError("Please enter a valid email address.")
+        raise ValueError(invalid_message)
 
     if not EMAIL_STRUCTURE_RE.match(cleaned):
-        raise ValueError("Please enter a valid email address.")
+        raise ValueError(invalid_message)
 
     local_part, domain = cleaned.rsplit("@", 1)
     if (
-        local_part.startswith(".")
+        not local_part
+        or not domain
+        or local_part.startswith(".")
         or local_part.endswith(".")
         or domain.startswith(".")
         or domain.endswith(".")
         or domain.startswith("-")
         or domain.endswith("-")
     ):
-        raise ValueError("Please enter a valid email address.")
+        raise ValueError(invalid_message)
+
+    if require_gmail and domain != GMAIL_DOMAIN:
+        raise ValueError(GMAIL_ONLY_ERROR)
 
     try:
         validated = validate_email(cleaned, check_deliverability=False)
         normalized = validated.normalized.strip().lower()
     except EmailNotValidError:
-        raise ValueError("Please enter a valid email address.")
+        raise ValueError(invalid_message)
 
-    if block_common_typos:
-        domain_part = normalized.rsplit("@", 1)[1]
-        suggestion = COMMON_TYPO_DOMAINS.get(domain_part)
-        if suggestion:
-            raise ValueError(
-                f"Invalid email domain '{domain_part}'. Did you mean '{suggestion}'?"
-            )
+    if require_gmail and (
+        not normalized.endswith(f"@{GMAIL_DOMAIN}") or normalized.count("@") != 1
+    ):
+        raise ValueError(GMAIL_ONLY_ERROR)
 
     return normalized
 
@@ -115,7 +101,7 @@ class StudentRegisterRequest(BaseModel):
     @field_validator("email", mode="before")
     @classmethod
     def normalize_email(cls, value: str) -> str:
-        return _validate_email_value(value, block_common_typos=True)
+        return _validate_email_address(value, require_gmail=True)
 
     @field_validator("password")
     @classmethod
@@ -151,7 +137,10 @@ class StudentLoginRequest(BaseModel):
     @field_validator("email", mode="before")
     @classmethod
     def normalize_email(cls, value: str) -> str:
-        return _validate_email_value(value, block_common_typos=False)
+        # Do not restrict login to @gmail.com here so existing admin accounts
+        # (such as admin@example.com) can authenticate; student Gmail-only
+        # enforcement is applied after credential verification in auth router.
+        return _validate_email_address(value, require_gmail=False)
 
     @field_validator("password")
     @classmethod

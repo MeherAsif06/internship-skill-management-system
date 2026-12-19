@@ -15,7 +15,7 @@ def admin_user(db_session: Session) -> Student:
     """Insert and return an administrator account."""
     admin = Student(
         full_name="Meher Admin",
-        email="admin.test@university.edu",
+        email="admin.test@gmail.com",
         password_hash=hash_password("AdminPass123"),
         role="admin",
     )
@@ -110,7 +110,7 @@ def test_registration_cannot_create_admin(client: TestClient) -> None:
         "/api/auth/register",
         json={
             "full_name": "Sneaky User",
-            "email": "sneaky@university.edu",
+            "email": "sneaky@gmail.com",
             "password": "StrongPass123",
             "role": "admin",
         },

@@ -1,8 +1,8 @@
-"""Tests for Student Registration, Login, Validation, and Data Isolation."""
+"""Tests for Student Registration, Login, Gmail-only Validation, and Data Isolation."""
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -10,13 +10,15 @@ from app.models.internship import Internship
 from app.models.student import Student
 from app.security import create_access_token, hash_password, verify_password
 
+GMAIL_ONLY_ERROR = "Only valid @gmail.com email addresses are allowed."
+
 
 def test_register_login_and_me(client: TestClient, db_session: Session) -> None:
     register_resp = client.post(
         "/api/auth/register",
         json={
             "full_name": "Zainab Ali",
-            "email": "Zainab.Ali@University.EDU",
+            "email": "Zainab.Ali@Gmail.COM",
             "password": "MySecretPassword1",
             "university": "FAST NUCES",
             "major": "Computer Science",
@@ -26,12 +28,12 @@ def test_register_login_and_me(client: TestClient, db_session: Session) -> None:
     data = register_resp.json()
     assert data["access_token"]
     assert data["token_type"] == "bearer"
-    assert data["student"]["email"] == "zainab.ali@university.edu"
+    assert data["student"]["email"] == "zainab.ali@gmail.com"
     assert data["student"]["full_name"] == "Zainab Ali"
 
     # Password must be hashed, never stored in plain text
     stored = db_session.scalar(
-        select(Student).where(Student.email == "zainab.ali@university.edu")
+        select(Student).where(Student.email == "zainab.ali@gmail.com")
     )
     assert stored is not None
     assert stored.password_hash is not None
@@ -43,7 +45,7 @@ def test_register_login_and_me(client: TestClient, db_session: Session) -> None:
         "/api/auth/register",
         json={
             "full_name": "Another User",
-            "email": "zainab.ali@university.edu",
+            "email": "zainab.ali@gmail.com",
             "password": "Password999",
         },
     )
@@ -52,7 +54,7 @@ def test_register_login_and_me(client: TestClient, db_session: Session) -> None:
     # Login with valid password succeeds
     login_resp = client.post(
         "/api/auth/login",
-        json={"email": "zainab.ali@university.edu", "password": "MySecretPassword1"},
+        json={"email": "zainab.ali@gmail.com", "password": "MySecretPassword1"},
     )
     assert login_resp.status_code == 200
     token = login_resp.json()["access_token"]
@@ -60,12 +62,12 @@ def test_register_login_and_me(client: TestClient, db_session: Session) -> None:
     # /api/auth/me returns authenticated user
     me_resp = client.get("/api/auth/me", headers={"Authorization": f"Bearer {token}"})
     assert me_resp.status_code == 200
-    assert me_resp.json()["email"] == "zainab.ali@university.edu"
+    assert me_resp.json()["email"] == "zainab.ali@gmail.com"
 
     # Wrong password rejected
     bad_login = client.post(
         "/api/auth/login",
-        json={"email": "zainab.ali@university.edu", "password": "WrongPassword"},
+        json={"email": "zainab.ali@gmail.com", "password": "WrongPassword"},
     )
     assert bad_login.status_code == 401
 
@@ -144,7 +146,7 @@ def test_new_student_starts_empty_even_with_existing_global_internships(
         "/api/auth/register",
         json={
             "full_name": "Fresh Student",
-            "email": "fresh.student@university.edu",
+            "email": "fresh.student@gmail.com",
             "password": "Password123",
         },
     )
@@ -169,7 +171,7 @@ def test_register_trims_whitespace_and_hides_password_hash(
         "/api/auth/register",
         json={
             "full_name": "  Ayesha   Siddiqui  ",
-            "email": "  Ayesha.Siddiqui@NU.EDU.PK  ",
+            "email": "  Ayesha.Siddiqui@GMAIL.COM  ",
             "password": "ValidPassword123",
             "university": "  FAST   NUCES  ",
             "major": "   ",
@@ -183,12 +185,12 @@ def test_register_trims_whitespace_and_hides_password_hash(
     assert "ValidPassword123" not in resp.text
 
     assert body["student"]["full_name"] == "Ayesha Siddiqui"
-    assert body["student"]["email"] == "ayesha.siddiqui@nu.edu.pk"
+    assert body["student"]["email"] == "ayesha.siddiqui@gmail.com"
     assert body["student"]["university"] == "FAST NUCES"
     assert body["student"]["major"] is None
 
     stored = db_session.scalar(
-        select(Student).where(Student.email == "ayesha.siddiqui@nu.edu.pk")
+        select(Student).where(Student.email == "ayesha.siddiqui@gmail.com")
     )
     assert stored is not None
     assert stored.password_hash is not None
@@ -199,7 +201,7 @@ def test_register_trims_whitespace_and_hides_password_hash(
     # Login, /me, /students/me, and /admin/users must never expose password_hash
     login_resp = client.post(
         "/api/auth/login",
-        json={"email": "  AYESHA.SIDDIQUI@NU.EDU.PK ", "password": "ValidPassword123"},
+        json={"email": "  AYESHA.SIDDIQUI@GMAIL.COM ", "password": "ValidPassword123"},
     )
     assert login_resp.status_code == 200
     assert "password_hash" not in login_resp.text
@@ -216,7 +218,7 @@ def test_register_trims_whitespace_and_hides_password_hash(
 
     admin = Student(
         full_name="Platform Admin",
-        email="admin.audit@university.edu",
+        email="admin.audit@gmail.com",
         password_hash=hash_password("AdminPass123"),
         role="admin",
         is_active=True,
@@ -232,61 +234,223 @@ def test_register_trims_whitespace_and_hides_password_hash(
     assert "password_hash" not in admin_users.text
 
 
+def test_gmail_aria_accepted_on_signup_and_login(
+    client: TestClient, db_session: Session
+) -> None:
+    reg_resp = client.post(
+        "/api/auth/register",
+        json={
+            "full_name": "Aria Khan",
+            "email": "aria@gmail.com",
+            "password": "ValidPassword1",
+        },
+    )
+    assert reg_resp.status_code == 201
+    assert reg_resp.json()["student"]["email"] == "aria@gmail.com"
+    assert db_session.scalar(select(Student).where(Student.email == "aria@gmail.com")) is not None
+
+    login_resp = client.post(
+        "/api/auth/login",
+        json={"email": "aria@gmail.com", "password": "ValidPassword1"},
+    )
+    assert login_resp.status_code == 200
+    assert login_resp.json()["student"]["email"] == "aria@gmail.com"
+
+
 @pytest.mark.parametrize(
     "bad_email",
     [
         "",
         "   ",
-        "student",
-        "student@",
-        "@university.edu",
-        "student@invalid",
-        "student@.com",
+        "aria",
+        "aria@",
+        "@gmail.com",
+        "aria@invalid",
+        "aria@.com",
         "a@b.c",
-        "student..name@university.edu",
-        ".student@university.edu",
-        "student.@university.edu",
-        "student @university.edu",
-        "student@gmail.co",
-        "student@gmail.con",
-        "student@yahoo.co",
-        "student@outlook.con",
-        "student@gamil.com",
+        "aria..khan@gmail.com",
+        ".aria@gmail.com",
+        "aria.@gmail.com",
+        "aria khan@gmail.com",
+        "aria@gail.com",
+        "aria@gamil.com",
+        "aria@gmial.com",
+        "aria@gmail.co",
+        "aria@gmail.con",
+        "aria@yahoo.com",
+        "aria@outlook.com",
+        "aria@hotmail.com",
+        "aria@nu.edu.pk",
+        "aria@company.co.uk",
+        "aria@sub.gmail.com",
+        "aria@gmail.com.pk",
+        "aria@notgmail.com",
     ],
 )
-def test_register_rejects_invalid_and_typo_emails(
-    client: TestClient, bad_email: str
+def test_register_rejects_non_gmail_and_invalid_emails_without_creating_record(
+    client: TestClient, db_session: Session, bad_email: str
 ) -> None:
+    before_count = db_session.scalar(select(func.count(Student.id))) or 0
     resp = client.post(
         "/api/auth/register",
         json={
-            "full_name": "Test Student",
+            "full_name": "Aria Test",
             "email": bad_email,
             "password": "ValidPassword1",
         },
     )
     assert resp.status_code == 422
+    if bad_email.strip():
+        assert GMAIL_ONLY_ERROR in resp.text
+    after_count = db_session.scalar(select(func.count(Student.id))) or 0
+    assert after_count == before_count
 
 
 @pytest.mark.parametrize(
-    "good_email",
+    "bad_email",
     [
-        "student@gmail.com",
-        "student@nu.edu.pk",
-        "intern@company.co.uk",
-        "user.name+tag@university.edu",
+        "",
+        "   ",
+        "not-an-email",
+        "a@b.c",
+        "aria@invalid",
+        "aria@.com",
+        "aria..khan@gmail.com",
     ],
 )
-def test_register_accepts_valid_domains(client: TestClient, good_email: str) -> None:
+def test_login_rejects_malformed_emails(
+    client: TestClient, bad_email: str
+) -> None:
+    resp = client.post(
+        "/api/auth/login",
+        json={"email": bad_email, "password": "ValidPassword1"},
+    )
+    assert resp.status_code == 422
+
+
+def test_existing_admin_example_com_can_log_in_and_access_admin_dashboard(
+    client: TestClient, db_session: Session
+) -> None:
+    admin = Student(
+        full_name="Shared Admin",
+        email="admin@example.com",
+        password_hash=hash_password("AdminSecret123"),
+        role="admin",
+        is_active=True,
+    )
+    db_session.add(admin)
+    db_session.commit()
+    db_session.refresh(admin)
+
+    # Admin login with non-Gmail address must succeed
+    login_resp = client.post(
+        "/api/auth/login",
+        json={"email": "admin@example.com", "password": "AdminSecret123"},
+    )
+    assert login_resp.status_code == 200
+    body = login_resp.json()
+    assert body["student"]["email"] == "admin@example.com"
+    assert body["student"]["role"] == "admin"
+    assert "password_hash" not in login_resp.text
+
+    # Admin token can access admin dashboard
+    overview = client.get(
+        "/api/admin/overview",
+        headers={"Authorization": f"Bearer {body['access_token']}"},
+    )
+    assert overview.status_code == 200
+
+    # Wrong password for admin@example.com returns identical 401 error
+    bad_pw = client.post(
+        "/api/auth/login",
+        json={"email": "admin@example.com", "password": "WrongPassword999"},
+    )
+    unknown = client.post(
+        "/api/auth/login",
+        json={"email": "nobody@example.com", "password": "WrongPassword999"},
+    )
+    assert bad_pw.status_code == 401
+    assert unknown.status_code == 401
+    assert bad_pw.json()["detail"] == unknown.json()["detail"] == "Invalid email or password."
+
+
+def test_non_gmail_student_cannot_register_as_admin_example_com(
+    client: TestClient, db_session: Session
+) -> None:
+    before_count = db_session.scalar(select(func.count(Student.id))) or 0
     resp = client.post(
         "/api/auth/register",
         json={
-            "full_name": "Valid Domain Student",
-            "email": good_email,
+            "full_name": "Fake Admin",
+            "email": "admin@example.com",
             "password": "ValidPassword1",
+            "role": "admin",
         },
     )
-    assert resp.status_code == 201
+    assert resp.status_code == 422
+    assert GMAIL_ONLY_ERROR in resp.text
+    after_count = db_session.scalar(select(func.count(Student.id))) or 0
+    assert after_count == before_count
+
+
+def test_existing_non_gmail_student_cannot_log_in_and_record_is_preserved(
+    client: TestClient, db_session: Session
+) -> None:
+    legacy = Student(
+        full_name="Legacy User",
+        email="legacy.student@nu.edu.pk",
+        password_hash=hash_password("ValidPassword1"),
+        role="student",
+        is_active=True,
+    )
+    db_session.add(legacy)
+    db_session.commit()
+    db_session.refresh(legacy)
+
+    resp = client.post(
+        "/api/auth/login",
+        json={"email": "legacy.student@nu.edu.pk", "password": "ValidPassword1"},
+    )
+    assert resp.status_code == 403
+    assert resp.json()["detail"] == GMAIL_ONLY_ERROR
+
+    # Wrong password on non-Gmail student still returns generic 401 (no enumeration)
+    wrong_pw = client.post(
+        "/api/auth/login",
+        json={"email": "legacy.student@nu.edu.pk", "password": "WrongPassword1"},
+    )
+    assert wrong_pw.status_code == 401
+    assert wrong_pw.json()["detail"] == "Invalid email or password."
+
+    # Existing record must remain intact in database with student role preserved
+    still_there = db_session.get(Student, legacy.id)
+    assert still_there is not None
+    assert still_there.email == "legacy.student@nu.edu.pk"
+    assert still_there.role == "student"
+
+
+def test_normal_gmail_student_cannot_access_admin_dashboard(
+    client: TestClient, sample_student: Student, auth_headers: dict[str, str]
+) -> None:
+    assert sample_student.role == "student"
+    for endpoint in (
+        "/api/admin/overview",
+        "/api/admin/users",
+        "/api/admin/internships",
+        "/api/admin/applications",
+    ):
+        assert client.get(endpoint, headers=auth_headers).status_code == 403
+
+
+def test_existing_gmail_account_can_still_log_in(
+    client: TestClient, sample_student: Student
+) -> None:
+    resp = client.post(
+        "/api/auth/login",
+        json={"email": sample_student.email, "password": "StrongPass123"},
+    )
+    assert resp.status_code == 200
+    assert resp.json()["student"]["email"] == sample_student.email
 
 
 @pytest.mark.parametrize(
@@ -305,7 +469,7 @@ def test_register_rejects_empty_or_short_name(
         "/api/auth/register",
         json={
             "full_name": bad_name,
-            "email": "namecheck@university.edu",
+            "email": "namecheck@gmail.com",
             "password": "ValidPassword1",
         },
     )
@@ -331,7 +495,7 @@ def test_register_rejects_weak_passwords_without_echoing_input(
         "/api/auth/register",
         json={
             "full_name": "Password Check",
-            "email": "pwcheck@university.edu",
+            "email": "pwcheck@gmail.com",
             "password": weak_password,
         },
     )
@@ -352,34 +516,20 @@ def test_register_duplicate_integrity_error_returns_409(
         "/api/auth/register",
         json={
             "full_name": "Race Condition Student",
-            "email": "race@university.edu",
+            "email": "race@gmail.com",
             "password": "ValidPassword1",
         },
     )
     assert resp.status_code == 409
 
 
-@pytest.mark.parametrize(
-    "email,password",
-    [
-        ("", "ValidPassword1"),
-        ("   ", "ValidPassword1"),
-        ("not-an-email", "ValidPassword1"),
-        ("a@b.c", "ValidPassword1"),
-        ("student@university.edu", ""),
-        ("student@university.edu", "   "),
-    ],
-)
-def test_login_rejects_empty_and_malformed_inputs(
-    client: TestClient, email: str, password: str
-) -> None:
+@pytest.mark.parametrize("password", ["", "   "])
+def test_login_rejects_blank_password(client: TestClient, password: str) -> None:
     resp = client.post(
         "/api/auth/login",
-        json={"email": email, "password": password},
+        json={"email": "student@gmail.com", "password": password},
     )
     assert resp.status_code == 422
-    if password.strip():
-        assert password not in resp.text
 
 
 def test_login_nonexistent_and_wrong_password_return_identical_error(
@@ -391,7 +541,7 @@ def test_login_nonexistent_and_wrong_password_return_identical_error(
     )
     unknown_user = client.post(
         "/api/auth/login",
-        json={"email": "does.not.exist@university.edu", "password": "WrongPassword999"},
+        json={"email": "does.not.exist@gmail.com", "password": "WrongPassword999"},
     )
     assert wrong_pw.status_code == 401
     assert unknown_user.status_code == 401

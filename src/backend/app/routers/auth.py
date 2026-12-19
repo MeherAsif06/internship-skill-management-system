@@ -7,7 +7,13 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.models.student import Student
-from app.schemas.auth import AuthResponse, StudentLoginRequest, StudentRegisterRequest
+from app.schemas.auth import (
+    GMAIL_DOMAIN,
+    GMAIL_ONLY_ERROR,
+    AuthResponse,
+    StudentLoginRequest,
+    StudentRegisterRequest,
+)
 from app.schemas.student import StudentSummary
 from app.security import (
     create_access_token,
@@ -79,6 +85,12 @@ def login_student(
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="This student account is inactive.",
+        )
+
+    if student.role != "admin" and not student.email.lower().endswith(f"@{GMAIL_DOMAIN}"):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=GMAIL_ONLY_ERROR,
         )
 
     token = create_access_token(student.id, student.email)
