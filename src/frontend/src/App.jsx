@@ -39,9 +39,33 @@ export default function App() {
     setStudent(null);
   }, []);
 
-  const handleAuthenticated = useCallback((token, authenticatedStudent) => {
-    setStoredAuth(token, authenticatedStudent);
-    setStudent(authenticatedStudent);
+  const handleAuthenticated = useCallback(
+    (token, authenticatedStudent, options = {}) => {
+      if (options.source === "register") {
+        const existingToken = getStoredToken();
+        const existingUser = getStoredStudent();
+        if (existingToken && existingUser?.role === "admin") {
+          return { preservedAdmin: true };
+        }
+      }
+      setStoredAuth(token, authenticatedStudent);
+      setStudent(authenticatedStudent);
+      return { preservedAdmin: false };
+    },
+    []
+  );
+
+  const handleResumeSession = useCallback(async () => {
+    const token = getStoredToken();
+    if (!token) return;
+    try {
+      const me = await authApi.me();
+      setStoredAuth(token, me);
+      setStudent(me);
+    } catch {
+      clearStoredAuth();
+      setStudent(null);
+    }
   }, []);
 
   useEffect(() => {
@@ -90,7 +114,12 @@ export default function App() {
   }
 
   if (!student) {
-    return <AuthPage onAuthenticated={handleAuthenticated} />;
+    return (
+      <AuthPage
+        onAuthenticated={handleAuthenticated}
+        onResumeSession={handleResumeSession}
+      />
+    );
   }
 
   if (student.role === "admin") {

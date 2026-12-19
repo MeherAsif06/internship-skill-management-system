@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { CheckCircle2, ShieldCheck, Trash2, UserCheck, UserX, Users } from "lucide-react";
+import { useEffect, useState } from "react";
+import { CheckCircle2, RefreshCw, ShieldCheck, Trash2, UserCheck, UserX, Users } from "lucide-react";
 
 import { extractErrorMessage } from "../../api/client";
 import { adminApi } from "../../api/services";
@@ -35,6 +35,20 @@ export default function AdminUsersPage() {
     role,
     is_active: active,
   });
+
+  useEffect(() => {
+    const refreshOnFocus = () => {
+      if (document.visibilityState === "visible") {
+        list.reload();
+      }
+    };
+    window.addEventListener("focus", refreshOnFocus);
+    document.addEventListener("visibilitychange", refreshOnFocus);
+    return () => {
+      window.removeEventListener("focus", refreshOnFocus);
+      document.removeEventListener("visibilitychange", refreshOnFocus);
+    };
+  }, [list.reload]);
 
   const [pending, setPending] = useState(null); // { type: "deactivate" | "delete", user }
   const [busy, setBusy] = useState(false);
@@ -82,14 +96,25 @@ export default function AdminUsersPage() {
 
   return (
     <div className="space-y-6">
-      <header>
-        <h1 className="text-2xl font-bold tracking-tight text-charcoal">
-          User Management
-        </h1>
-        <p className="mt-1 text-sm text-muted">
-          Search registered accounts, deactivate students who should not sign in,
-          or remove accounts permanently.
-        </p>
+      <header className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight text-charcoal">
+            User Management
+          </h1>
+          <p className="mt-1 text-sm text-muted">
+            Search registered accounts, deactivate students who should not sign in,
+            or remove accounts permanently.
+          </p>
+        </div>
+        <button
+          type="button"
+          disabled={list.loading}
+          onClick={list.reload}
+          className="btn-theme-secondary inline-flex items-center gap-2 px-3.5 py-2 text-xs font-semibold disabled:opacity-60"
+        >
+          <RefreshCw className={`h-3.5 w-3.5 ${list.loading ? "animate-spin" : ""}`} />
+          {list.loading ? "Refreshing..." : "Refresh"}
+        </button>
       </header>
 
       <FilterBar

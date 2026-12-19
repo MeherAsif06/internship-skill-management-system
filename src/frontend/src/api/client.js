@@ -1,5 +1,7 @@
 import axios from "axios";
 
+import { hasActiveAdminSession } from "../utils/authSession";
+
 const API_BASE_URL =
   import.meta.env.VITE_API_BASE_URL?.trim() || "http://127.0.0.1:8000";
 
@@ -30,6 +32,10 @@ export function clearStoredAuth() {
   localStorage.removeItem(STUDENT_STORAGE_KEY);
 }
 
+export function hasStoredAdminSession() {
+  return hasActiveAdminSession(getStoredToken(), getStoredStudent());
+}
+
 let unauthorizedHandler = null;
 export function registerUnauthorizedHandler(handler) {
   unauthorizedHandler = handler;
@@ -44,9 +50,16 @@ export const apiClient = axios.create({
 });
 
 apiClient.interceptors.request.use((config) => {
-  const token = getStoredToken();
-  if (token) {
-    config.headers.Authorization = `Bearer ${token}`;
+  const requestUrl = config.url || "";
+  const isPublicAuthEndpoint =
+    requestUrl.includes("/api/auth/login") ||
+    requestUrl.includes("/api/auth/register");
+
+  if (!isPublicAuthEndpoint) {
+    const token = getStoredToken();
+    if (token) {
+      config.headers.Authorization = `Bearer ${token}`;
+    }
   }
   return config;
 });

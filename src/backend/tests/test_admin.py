@@ -475,3 +475,57 @@ def test_create_admin_helper_creates_and_promotes(
     promoted = db_session.get(Student, sample_student.id)
     assert promoted.role == "admin"
     assert verify_password("StrongPass123", promoted.password_hash)  # unchanged
+
+
+def test_student_registration_preserves_admin_session_and_updates_admin_dashboard(
+    client: TestClient,
+    admin_user: Student,
+    admin_headers: dict[str, str],
+) -> None:
+    before_overview = client.get("/api/admin/overview", headers=admin_headers)
+    assert before_overview.status_code == 200
+    assert "no-store" in before_overview.headers.get("cache-control", "")
+    initial_students = before_overview.json()["total_students"]
+
+    # Register a new student while sending the admin's active Bearer token
+    register_resp = client.post(
+        "/api/auth/register",
+        headers=admin_headers,
+        json={
+            "full_name": "Hina Raza",
+            "email": "hina.raza@gmail.com",
+            "password": "ValidPassword1",
+        },
+    )
+    assert register_resp.status_code == 201
+    new_student = register_resp.json()["student"]
+    assert new_student["email"] == "hina.raza@gmail.com"
+    assert new_student["role"] == "student"
+
+    # Admin session token must remain valid with role="admin"
+    me_resp = client.get("/api/auth/me", headers=admin_headers)
+    assert me_resp.status_code == 200
+    assert me_resp.json()["email"] == admin_user.email
+    assert me_resp.json()["role"] == "admin"
+
+    # Admin dashboard overview & users list immediately reflect the new student
+    after_overview = client.get("/api/admin/overview", headers=admin_headers)
+    assert after_overview.status_code == 200
+    assert "no-store" in after_overview.headers.get("cache-control", "")
+    assert after_overview.json()["total_students"] == initial_students + 1
+    assert any(
+        s["email"] == "hina.raza@gmail.com"
+        for s in after_overview.json()["recent_students"]
+    )
+
+    users_resp = client.get("/api/admin/users", headers=admin_headers)
+    assert users_resp.status_code == 200
+    assert "no-store" in users_resp.headers.get("cache-control", "")
+    assert any(u["email"] == "hina.raza@gmail.com" for u in users_resp.json()["items"])
+
+    # The newly registered student still cannot access admin routes
+    student_headers = {
+        "Authorization": f"Bearer {register_resp.json()['access_token']}"
+    }
+    assert client.get("/api/admin/overview", headers=student_headers).status_code == 403
+    assert client.get("/api/admin/users", headers=student_headers).status_code == 403

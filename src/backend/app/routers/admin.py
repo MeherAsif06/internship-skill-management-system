@@ -5,7 +5,7 @@ Every route in this module requires an authenticated account with the admin role
 
 from datetime import datetime, timedelta, timezone
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
@@ -29,10 +29,16 @@ from app.schemas.application import ApplicationStatus
 from app.schemas.dashboard import ApplicationStatusSummary
 from app.security import get_current_admin
 
+def _disable_admin_cache(response: Response) -> None:
+    """Prevent browsers or proxies from serving stale admin dashboard data."""
+    response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
+    response.headers["Pragma"] = "no-cache"
+
+
 router = APIRouter(
     prefix="/api/admin",
     tags=["Admin Dashboard"],
-    dependencies=[Depends(get_current_admin)],
+    dependencies=[Depends(get_current_admin), Depends(_disable_admin_cache)],
 )
 
 RECENT_ITEMS_LIMIT = 5

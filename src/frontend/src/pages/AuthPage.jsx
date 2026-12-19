@@ -1,9 +1,22 @@
 import { useState } from "react";
-import { Eye, EyeOff, GraduationCap, Lock, Mail, User } from "lucide-react";
+import {
+  CheckCircle2,
+  Eye,
+  EyeOff,
+  GraduationCap,
+  Lock,
+  Mail,
+  User,
+} from "lucide-react";
 
-import { extractErrorMessage } from "../api/client";
+import {
+  extractErrorMessage,
+  getStoredStudent,
+  getStoredToken,
+} from "../api/client";
 import { authApi } from "../api/services";
 import { ErrorAlert } from "../components/common/StateViews";
+import { resolveRegistrationSession } from "../utils/authSession";
 import {
   extractFieldErrors,
   normalizeEmail,
@@ -20,7 +33,7 @@ function FieldError({ id, message }) {
   );
 }
 
-export default function AuthPage({ onAuthenticated }) {
+export default function AuthPage({ onAuthenticated, onResumeSession }) {
   const [mode, setMode] = useState("login");
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
@@ -30,6 +43,8 @@ export default function AuthPage({ onAuthenticated }) {
   const [major, setMajor] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
+  const [successMessage, setSuccessMessage] = useState("");
+  const [preservedAdminSession, setPreservedAdminSession] = useState(false);
   const [fieldErrors, setFieldErrors] = useState({});
 
   const clearFieldError = (field) => {
@@ -46,12 +61,16 @@ export default function AuthPage({ onAuthenticated }) {
     setPassword("");
     setShowPassword(false);
     setError("");
+    setSuccessMessage("");
+    setPreservedAdminSession(false);
     setFieldErrors({});
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
+    setSuccessMessage("");
+    setPreservedAdminSession(false);
 
     const validationErrors = validateAuthForm({
       mode,
@@ -85,7 +104,46 @@ export default function AuthPage({ onAuthenticated }) {
             });
       setPassword("");
       setShowPassword(false);
-      onAuthenticated(response.access_token, response.student);
+
+      if (mode === "register") {
+        const sessionPlan = resolveRegistrationSession({
+          existingToken: getStoredToken(),
+          existingUser: getStoredStudent(),
+          newToken: response.access_token,
+          newUser: response.student,
+        });
+
+        if (sessionPlan.preserveExisting) {
+          setFullName("");
+          setEmail("");
+          setUniversity("");
+          setMajor("");
+          setFieldErrors({});
+          setSuccessMessage(sessionPlan.message);
+          setPreservedAdminSession(true);
+          return;
+        }
+
+        const result = onAuthenticated(response.access_token, response.student, {
+          source: "register",
+        });
+        if (result?.preservedAdmin) {
+          setFullName("");
+          setEmail("");
+          setUniversity("");
+          setMajor("");
+          setFieldErrors({});
+          setSuccessMessage(
+            `Student account created successfully for ${response.student.full_name} (${response.student.email}). Your existing admin session was preserved.`
+          );
+          setPreservedAdminSession(true);
+        }
+        return;
+      }
+
+      onAuthenticated(response.access_token, response.student, {
+        source: "login",
+      });
     } catch (err) {
       const serverFieldErrors = extractFieldErrors(err);
       if (Object.keys(serverFieldErrors).length > 0) {
@@ -172,6 +230,29 @@ export default function AuthPage({ onAuthenticated }) {
               : "Register to manage your skills and track internship applications."}
           </p>
         </div>
+
+        {successMessage && (
+          <div
+            role="status"
+            className="mt-4 rounded-xl border border-[#A6D3B7] bg-[#E9F4EE] px-4 py-3 text-sm text-[#1D5432]"
+          >
+            <div className="flex items-start gap-2.5">
+              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
+              <div className="space-y-2">
+                <p className="font-medium">{successMessage}</p>
+                {preservedAdminSession && onResumeSession && (
+                  <button
+                    type="button"
+                    onClick={onResumeSession}
+                    className="inline-flex items-center rounded-lg bg-[#1D5432] px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-[#174328]"
+                  >
+                    Return to Admin Dashboard
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
 
         {error && (
           <div className="mt-4">
