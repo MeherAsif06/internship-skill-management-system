@@ -3,8 +3,11 @@
 
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.encoders import jsonable_encoder
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
 from app.config import get_settings
 from app.database import SessionLocal, check_database_connection, init_db
@@ -53,6 +56,23 @@ def create_app() -> FastAPI:
         allow_methods=["*"],
         allow_headers=["*"],
     )
+
+    @application.exception_handler(RequestValidationError)
+    async def sanitized_validation_exception_handler(
+        _request: Request, exc: RequestValidationError
+    ) -> JSONResponse:
+        """Never echo raw password inputs back in validation error responses."""
+        sanitized_errors = []
+        for err in exc.errors():
+            clean_err = dict(err)
+            loc = clean_err.get("loc", ())
+            if any(str(part).lower() == "password" for part in loc):
+                clean_err.pop("input", None)
+            sanitized_errors.append(clean_err)
+        return JSONResponse(
+            status_code=422,
+            content={"detail": jsonable_encoder(sanitized_errors)},
+        )
 
     @application.get("/api/health", tags=["Health"])
     def health_check() -> dict[str, str | bool]:
